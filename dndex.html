@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark" id="htmlRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NomadNest | Premium Co-Living</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        /* ----------------------------------------------------
+           1. LUXURY DESIGN SYSTEM
+        ---------------------------------------------------- */
+        :root {
+            --primary: #d4af37; /* Metallic Gold */
+            --primary-glow: rgba(212, 175, 55, 0.4);
+            --font-heading: 'Playfair Display', serif;
+            --font-body: 'Outfit', sans-serif;
+            --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+
+        [data-bs-theme="dark"] {
+            --bg-body: #0a0a0a;
+            --bg-surface: #141414;
+            --bg-glass: rgba(20, 20, 20, 0.85);
+            --text-main: #f8f8f8;
+            --text-muted: #888888;
+            --border-color: rgba(255,255,255,0.08);
+            --input-bg: rgba(255,255,255,0.05);
+            /* Dark Mode Map Filter */
+            --map-tiles-filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+        }
+
+        [data-bs-theme="light"] {
+            --bg-body: #ffffff;
+            --bg-surface: #f9f9f9;
+            --bg-glass: rgba(255, 255, 255, 0.9);
+            --text-main: #111111;
+            --text-muted: #666666;
+            --border-color: rgba(0,0,0,0.08);
+            --input-bg: #f0f0f0;
+            --map-tiles-filter: none;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+        }
+
+        /* 2. PRELOADER */
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-body); z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.6s ease;
+        }
+        .loader-text {
+            font-family: var(--font-heading); font-size: 2rem; font-style: italic;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+
+        /* 3. HERO & BOOKING */
+        .hero-section {
+            position: relative; height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        .hero-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 110%;
+            object-fit: cover; opacity: 0.6;
+            transform: translateY(0); transition: transform 0.1s linear;
+        }
+
+        .booking-bar {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 100px; padding: 10px;
+            display: flex; align-items: center; gap: 1rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3); margin-top: 3rem;
+            transition: transform 0.3s var(--ease-out);
+        }
+        .booking-bar:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.2); }
+        .booking-input { background: transparent; border: none; color: var(--text-main); font-weight: 500; width: 100%; outline: none; }
+        .booking-group { padding: 0 1.5rem; border-right: 1px solid rgba(255,255,255,0.1); flex: 1; }
+        .booking-group:last-of-type { border-right: none; }
+
+        @media (max-width: 991px) {
+            .booking-bar { flex-direction: column; border-radius: 24px; padding: 1.5rem; width: 90%; gap: 1rem; }
+            .booking-group { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); padding: 0 0 1rem 0; width: 100%; }
+        }
+
+        /* 4. CARDS & BUTTONS */
+        .hostel-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 20px; overflow: hidden; height: 100%;
+            transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out);
+        }
+        .hostel-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        
+        .btn-gold {
+            background: var(--primary); color: #000; font-weight: 600;
+            padding: 12px 30px; border-radius: 50px; border: none;
+            transition: all 0.3s ease;
+        }
+        .btn-gold:hover { box-shadow: 0 0 20px var(--primary-glow); transform: scale(1.05); }
+
+        /* 5. FORM STYLING */
+        .form-control-custom {
+            background: var(--input-bg); border: 1px solid var(--border-color);
+            color: var(--text-main); padding: 1rem; border-radius: 12px;
+        }
+        .form-control-custom:focus {
+            background: var(--input-bg); border-color: var(--primary);
+            color: var(--text-main); outline: none; box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        /* 6. MAP STYLING (Footer) */
+        #map {
+            height: 350px; width: 100%;
+            z-index: 1;
+        }
+        .leaflet-tile { filter: var(--map-tiles-filter); }
+        .custom-pin {
+            text-align: center; color: var(--primary); font-size: 2rem;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        /* 7. MODALS & UTILS */
+        .modal-content {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            color: var(--text-main); border-radius: 24px;
+        }
+        .modal-header, .modal-footer { border-color: var(--border-color); }
+        .btn-close { filter: invert(1); opacity: 0.5; }
+        [data-bs-theme="light"] .btn-close { filter: none; }
+        
+        .reveal { opacity: 0; transform: translateY(30px); transition: 1s var(--ease-out); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        [data-bs-theme="dark"] ::-webkit-calendar-picker-indicator { filter: invert(1); }
+    </style>
+</head>
+<body>
+
+    <div id="preloader">
+        <div class="loader-text">Nomad<span style="color: var(--primary);">Nest</span></div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg fixed-top" style="transition: 0.4s;">
+        <div class="container">
+            <a class="navbar-brand fs-3 fst-italic fw-bold" href="#" style="font-family: var(--font-heading); color: var(--text-main);">
+                Nomad<span style="color: var(--primary);">Nest</span>
+            </a>
+            <div class="d-flex align-items-center gap-3 order-lg-3">
+                <button class="btn border-0 p-2 text-muted" id="themeToggle"><i class="bi bi-circle-half"></i></button>
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+                    <i class="bi bi-list fs-2" style="color: var(--text-main);"></i>
+                </button>
+            </div>
+            <div class="collapse navbar-collapse" id="nav">
+                <ul class="navbar-nav mx-auto text-center my-3 my-lg-0">
+                    <li class="nav-item"><a class="nav-link px-4" href="#locations" style="color: var(--text-main);">Locations</a></li>
+                    <li class="nav-item"><a class="nav-link px-4" href="#rooms" style="color: var(--text-main);">Rooms</a></li>
+                    <li class="nav-item"><a class="nav-link px-4" href="#contact" style="color: var(--text-main);">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero-section">
+        <img src="https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80" 
+             class="hero-bg" id="parallaxBg" alt="Interior">
+        
+        <div class="container text-center" style="position: relative; z-index: 2;">
+            <div class="reveal">
+                <h1 class="display-1 text-white mb-3 fst-italic fw-bold">
+                    Find Your <span style="color: var(--primary);">Sanctuary</span>
+                </h1>
+                <p class="lead text-white-50 mb-5 mx-auto" style="max-width: 500px;">
+                    Luxury co-living spaces for the modern nomad.
+                </p>
+            </div>
+
+            <div class="booking-bar mx-auto reveal" style="transition-delay: 0.1s;">
+                <div class="booking-group text-start">
+                    <label class="d-block text-muted small text-uppercase fw-bold">Destination</label>
+                    <select class="booking-input">
+                        <option style="color:#000;">Coimbatore</option>
+                        <option style="color:#000;">Bangalore</option>
+                        <option style="color:#000;">Goa</option>
+                    </select>
+                </div>
+                <div class="booking-group text-start">
+                    <label class="d-block text-muted small text-uppercase fw-bold">Check In</label>
+                    <input type="date" class="booking-input">
+                </div>
+                <div class="booking-group text-start">
+                    <label class="d-block text-muted small text-uppercase fw-bold">Guests</label>
+                    <select class="booking-input">
+                        <option style="color:#000;">1 Guest</option>
+                        <option style="color:#000;">2 Guests</option>
+                    </select>
+                </div>
+                <button class="btn btn-gold rounded-pill p-3" onclick="openBookModal('General Inquiry', 0)">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+        <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 100px; background: linear-gradient(to top, var(--bg-body), transparent);"></div>
+    </header>
+
+    <section id="locations" class="py-5">
+        <div class="container py-5">
+            <h2 class="display-5 mb-5 reveal">Locations</h2>
+            <div class="row g-4">
+                <div class="col-md-4 reveal">
+                    <div class="hostel-card position-relative">
+                        <img src="https://maproute.in/wp-content/uploads/2025/04/2dea1-dji_007711-e1683961296452.jpg" 
+                             class="w-100" style="height: 300px; object-fit: cover;" alt="Coimbatore">
+                        <div class="p-4">
+                            <h4>Coimbatore</h4>
+                            <small class="text-muted">RS Puram</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 reveal" style="transition-delay: 0.1s;">
+                    <div class="hostel-card position-relative">
+                        <img src="https://images.unsplash.com/photo-1596176530529-78163a4f7af2?w=800" 
+                             class="w-100" style="height: 300px; object-fit: cover;" alt="Bangalore">
+                        <div class="p-4">
+                            <h4>Bangalore</h4>
+                            <small class="text-muted">Indiranagar</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 reveal" style="transition-delay: 0.2s;">
+                    <div class="hostel-card position-relative">
+                        <img src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800" 
+                             class="w-100" style="height: 300px; object-fit: cover;" alt="Goa">
+                        <div class="p-4">
+                            <h4>Goa</h4>
+                            <small class="text-muted">Anjuna</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="rooms" class="py-5" style="background: var(--bg-surface);">
+        <div class="container py-5">
+            <h2 class="display-5 text-center mb-5 reveal">The Collection</h2>
+            <div class="row g-5">
+                
+                <div class="col-lg-4 reveal">
+                    <div class="hostel-card border-0">
+                        <div id="room1" class="carousel slide carousel-fade">
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <img src="https://ramadaplazachennai.com/wp-content/uploads/2017/08/Private-Dining-Rooms-in-Chennai.jpg" class="d-block w-100" style="height: 300px; object-fit: cover;">
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800" class="d-block w-100" style="height: 300px; object-fit: cover;">
+                                </div>
+                            </div>
+                            <button class="carousel-control-next" type="button" data-bs-target="#room1" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <h3>Mixed Dorm</h3>
+                                <span class="fs-5 fw-bold text-muted">$12</span>
+                            </div>
+                            <p class="text-muted small">Social atmosphere with premium privacy pods.</p>
+                            <div class="d-flex gap-2 mb-3">
+                                <button class="btn btn-outline-secondary rounded-pill w-50" style="color:var(--text-main); border-color:var(--border-color)" onclick="openDetailsModal('Mixed Dorm', 'The ultimate social experience. Includes personal locker, reading light, and power socket.')">Details</button>
+                                <button class="btn btn-gold rounded-pill w-50" onclick="openBookModal('Mixed Dorm', 12)">Book Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 reveal" style="transition-delay: 0.1s;">
+                    <div class="hostel-card border-0" style="transform: scale(1.02);">
+                        <div id="room2" class="carousel slide carousel-fade">
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <img src="https://pix10.agoda.net/hotelImages/785641/0/22261f35b1d675098762b1cde70c621a.jpg?ce=2&s=414x232" class="d-block w-100" style="height: 300px; object-fit: cover;">
+                                </div>
+                                <div class="carousel-item">
+                                    <img src="https://images.unsplash.com/photo-1584622050111-993a426fbf0a?w=800" class="d-block w-100" style="height: 300px; object-fit: cover;">
+                                </div>
+                            </div>
+                            <button class="carousel-control-next" type="button" data-bs-target="#room2" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <h3>Private Suite</h3>
+                                <span class="fs-5 fw-bold text-muted">$45</span>
+                            </div>
+                            <p class="text-muted small">Hotel luxury with ensuite bathroom.</p>
+                            <div class="d-flex gap-2 mb-3">
+                                <button class="btn btn-outline-secondary rounded-pill w-50" style="color:var(--text-main); border-color:var(--border-color)" onclick="openDetailsModal('Private Suite', 'King size bed, workstation, ensuite bathroom, and 42-inch Smart TV.')">Details</button>
+                                <button class="btn btn-gold rounded-pill w-50" onclick="openBookModal('Private Suite', 45)">Book Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                 <div class="col-lg-4 reveal" style="transition-delay: 0.2s;">
+                    <div class="hostel-card border-0">
+                        <div id="room3" class="carousel slide carousel-fade">
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800" class="d-block w-100" style="height: 300px; object-fit: cover;">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <h3>Sanctuary</h3>
+                                <span class="fs-5 fw-bold text-muted">$14</span>
+                            </div>
+                            <p class="text-muted small">Female-only wing with enhanced security.</p>
+                            <div class="d-flex gap-2 mb-3">
+                                <button class="btn btn-outline-secondary rounded-pill w-50" style="color:var(--text-main); border-color:var(--border-color)" onclick="openDetailsModal('Female Dorm', 'Secure access card, vanity mirrors, hair dryers, and extra luggage space.')">Details</button>
+                                <button class="btn btn-gold rounded-pill w-50" onclick="openBookModal('Female Dorm', 14)">Book Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="py-5 position-relative overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=2000&q=80" 
+             style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.1; object-fit: cover; z-index: 0;" alt="Map">
+        <div class="container position-relative z-1 py-5">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="hostel-card p-5 reveal">
+                        <div class="text-center mb-5">
+                            <h2 class="display-5">Get in Touch</h2>
+                            <p class="text-muted">Questions? Group bookings? We're here.</p>
+                        </div>
+                        <form>
+                            <div class="row g-3">
+                                <div class="col-md-6"><input type="text" class="form-control-custom w-100" placeholder="Your Name"></div>
+                                <div class="col-md-6"><input type="email" class="form-control-custom w-100" placeholder="Email Address"></div>
+                                <div class="col-12"><input type="text" class="form-control-custom w-100" placeholder="Subject"></div>
+                                <div class="col-12"><textarea class="form-control-custom w-100" rows="4" placeholder="Message..."></textarea></div>
+                                <div class="col-12 text-center"><button type="button" class="btn btn-gold px-5" onclick="alert('Message Sent!')">Send Message</button></div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-5 border-top" style="border-color: var(--border-color) !important; background: var(--bg-surface);">
+        <div class="container">
+            <div class="mb-5 rounded-4 overflow-hidden border border-secondary border-opacity-25 shadow-lg reveal">
+                <div id="map"></div>
+            </div>
+
+            <div class="text-center">
+                <h4 class="fst-italic fw-bold mb-4">Nomad<span style="color: var(--primary);">Nest</span></h4>
+                <div class="d-flex justify-content-center gap-4 mb-4 opacity-50">
+                    <a href="#" class="text-reset"><i class="bi bi-instagram fs-4"></i></a>
+                    <a href="#" class="text-reset"><i class="bi bi-whatsapp fs-4"></i></a>
+                </div>
+                <div class="d-flex justify-content-center gap-3 mb-4 text-muted small">
+                    <a href="#" class="text-reset text-decoration-none" data-bs-toggle="modal" data-bs-target="#termsModal">Terms & Conditions</a>
+                    <span>•</span>
+                    <a href="#" class="text-reset text-decoration-none">Privacy Policy</a>
+                </div>
+                <p class="text-muted small mb-0 opacity-50">© 2026 NomadNest Hospitality.</p>
+            </div>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fst-italic">Complete Your Booking</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="d-flex justify-content-between mb-4 pb-3 border-bottom border-secondary border-opacity-10">
+                        <div>
+                            <h5 class="mb-1" id="bookModalTitle">Room Name</h5>
+                            <small class="text-muted">1 Guest • 1 Night</small>
+                        </div>
+                        <h4 class="text-primary" id="bookModalPrice">$0</h4>
+                    </div>
+                    <form>
+                        <div class="mb-3"><label class="small text-muted mb-1">Full Name</label><input type="text" class="form-control-custom w-100"></div>
+                        <div class="mb-3"><label class="small text-muted mb-1">Check-in Date</label><input type="date" class="form-control-custom w-100"></div>
+                        <button type="button" class="btn btn-gold w-100 mt-2">Proceed to Payment</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fst-italic" id="detailsModalTitle">Room Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                             <img src="https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=800" class="w-100 rounded-4" style="height: 200px; object-fit: cover;" alt="Detail">
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Amenities</h5>
+                            <ul class="list-unstyled d-grid gap-2 text-muted small">
+                                <li><i class="bi bi-check-circle-fill text-primary me-2"></i> High-speed Wifi</li>
+                                <li><i class="bi bi-check-circle-fill text-primary me-2"></i> Air Conditioning</li>
+                                <li><i class="bi bi-check-circle-fill text-primary me-2"></i> Daily Housekeeping</li>
+                            </ul>
+                            <p class="mt-3 text-muted" id="detailsModalDesc">Description goes here.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="termsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Terms & Conditions</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-muted small">
+                    <h6>1. Reservations</h6><p>All bookings must be guaranteed by a credit card.</p>
+                    <h6>2. Cancellation</h6><p>Free cancellation up to 48 hours before arrival.</p>
+                    <h6>3. Check-in</h6><p>Check-in: 14:00. Check-out: 11:00.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // 1. Initialize Map
+        const map = L.map('map').setView([13.5, 76.5], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+        const goldIcon = L.divIcon({
+            className: 'custom-pin',
+            html: '<i class="bi bi-geo-alt-fill"></i>',
+            iconSize: [30, 42], iconAnchor: [15, 42]
+        });
+
+        L.marker([11.0168, 76.9558], {icon: goldIcon}).addTo(map).bindPopup("<b>Coimbatore</b><br>RS Puram");
+        L.marker([12.9716, 77.6412], {icon: goldIcon}).addTo(map).bindPopup("<b>Bangalore</b><br>Indiranagar");
+        L.marker([15.5833, 73.7333], {icon: goldIcon}).addTo(map).bindPopup("<b>Goa</b><br>Anjuna");
+
+        // 2. Preloader & Scroll Reveal
+        window.addEventListener('load', () => {
+            document.getElementById('preloader').style.opacity = '0';
+            setTimeout(() => { document.getElementById('preloader').style.display = 'none'; }, 600);
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('active'); });
+        });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // 3. Theme Toggle
+        const html = document.getElementById('htmlRoot');
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const current = html.getAttribute('data-bs-theme');
+            html.setAttribute('data-bs-theme', current === 'dark' ? 'light' : 'dark');
+        });
+
+        // 4. Navbar Glass Effect & Parallax
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                nav.style.background = 'var(--bg-glass)';
+                nav.style.backdropFilter = 'blur(20px)';
+                nav.style.borderBottom = '1px solid var(--border-color)';
+            } else {
+                nav.style.background = 'transparent';
+                nav.style.backdropFilter = 'none';
+                nav.style.borderBottom = 'none';
+            }
+            const bg = document.getElementById('parallaxBg');
+            bg.style.transform = `translateY(${window.scrollY * 0.5}px)`;
+        });
+
+        // 5. Dynamic Modals Logic
+        function openBookModal(title, price) {
+            document.getElementById('bookModalTitle').innerText = title;
+            document.getElementById('bookModalPrice').innerText = '$' + price;
+            new bootstrap.Modal(document.getElementById('bookModal')).show();
+        }
+
+        function openDetailsModal(title, desc) {
+            document.getElementById('detailsModalTitle').innerText = title;
+            document.getElementById('detailsModalDesc').innerText = desc;
+            new bootstrap.Modal(document.getElementById('detailsModal')).show();
+        }
+    </script>
+</body>
+</html>
